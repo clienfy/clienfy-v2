@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada usuario solo accede a su perfil y a SU empresa (companyId = uid)
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /companies/{companyId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == companyId;
+    }
+  }
+}
