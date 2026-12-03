@@ -3,8 +3,10 @@ export const uid = () => `${Date.now()}-${Math.random().toString(36).substr(2,9)
 export const fmt = (n) => new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(n||0);
 export const fdate = (d) => d ? new Date(d).toLocaleDateString("es-ES") : "—";
 export const nextNum = (list, prefix="FAC") => {
-  const n = Math.max(0,...list.map(x=>parseInt((x.number||"").replace(/\D/g,""))||0))+1;
-  return `${prefix}-${new Date().getFullYear()}-${String(n).padStart(4,"0")}`;
+  const year = new Date().getFullYear();
+  const re = new RegExp(`^${prefix}-${year}-(\\d{1,3})$`);
+  const n = Math.max(0,...list.map(x=>parseInt((x.number||"").trim().match(re)?.[1])||0))+1;
+  return `${prefix}-${year}-${String(n).padStart(4,"0")}`;
 };
 export const calcDoc = (doc, hasIva=true) => {
   const items = (doc.items||[]).map(item => {

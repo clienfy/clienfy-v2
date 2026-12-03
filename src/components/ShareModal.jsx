@@ -39,7 +39,7 @@ export const ShareModal = ({ doc, client, company, template, type, reminder, onC
     return run(async () => {
       const blob = await getPdf();
       downloadBlob(blob, fileName);
-      const url = waLink(phone, `${msg}\n\n📎 Te adjunto el PDF (${fileName}).`);
+      const url = waLink(phone, `${msg}\n\nTe adjunto el PDF: ${fileName}`);
       if (w) w.location.href = url; else window.open(url, "_blank");
       note(`💬 ${doc.number} → WhatsApp de ${clientName}`, "💬");
       toast("PDF descargado. Arrástralo o adjúntalo en el chat de WhatsApp.", "ok");
