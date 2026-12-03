@@ -22,21 +22,24 @@ export const Dashboard = ({clients,products,invoices,quotes,onNav}) => {
     return Object.entries(m).map(([id,t])=>({c:clients.find(x=>x.id===id),t})).sort((a,b)=>b.t-a.t).slice(0,5);
   },[invoices,clients]);
   const monthly = useMemo(()=>{
-    const m=[];
-    for(let i=5;i>=0;i--){
-      const d=new Date(); d.setMonth(d.getMonth()-i);
-      const rev=invoices.filter(inv=>{
-        const id=new Date(inv.date);
-        return id.getMonth()===d.getMonth()&&id.getFullYear()===d.getFullYear()&&inv.status==="paid";
-      }).reduce((s,inv)=>{
+    const now=new Date(), m=[];
+    for(let i=11;i>=0;i--){
+      const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+      const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+      let fact=0,cob=0;
+      invoices.forEach(inv=>{
+        if((inv.date||"").slice(0,7)!==key)return;
         const c=clients.find(x=>x.id===inv.clientId);
-        return s+calcDoc(inv,c?.hasIva!==false).total;
-      },0);
-      m.push({month:d.toLocaleString("es-ES",{month:"short"}),rev});
+        const t=calcDoc(inv,c?.hasIva!==false).total;
+        fact+=t; if(inv.status==="paid")cob+=t;
+      });
+      m.push({month:d.toLocaleString("es-ES",{month:"short"}),year:d.getFullYear(),fact,cob});
     }
     return m;
   },[invoices,clients]);
-  const mx=Math.max(...monthly.map(m=>m.rev),1);
+  const mx=Math.max(...monthly.map(m=>m.fact),1);
+  const sumFact=monthly.reduce((s,m)=>s+m.fact,0), sumCob=monthly.reduce((s,m)=>s+m.cob,0);
+  const bestMonth=monthly.reduce((b,m)=>m.fact>b.fact?m:b,monthly[0]);
   const navCards=[
     {k:"clients",l:"Clientes",ico:"clients",n:clients.length,c:"--pri"},
     {k:"products",l:"Productos",ico:"prods",n:products.length,c:"--acc"},
@@ -66,16 +69,32 @@ export const Dashboard = ({clients,products,invoices,quotes,onNav}) => {
         <StatCard label="Presupuestos" value={quotes.length} icon="qt" color="--acc" sub="En espera de aprobación"/>
       </div>
       <div className="card" style={{marginBottom:20}}>
-        <h3 style={{fontSize:14,marginBottom:18,display:"flex",alignItems:"center",gap:8}}><IC n="chart" s={16} c="var(--pri)"/>Ingresos — Últimos 6 meses</h3>
-        <div style={{display:"flex",alignItems:"flex-end",gap:10,height:120}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:10,marginBottom:16}}>
+          <h3 style={{fontSize:14,display:"flex",alignItems:"center",gap:8}}><IC n="chart" s={16} c="var(--pri)"/>Ingresos — últimos 12 meses</h3>
+          <div style={{display:"flex",gap:14,fontSize:11,color:"var(--txt2)",alignItems:"center"}}>
+            <span><i style={{display:"inline-block",width:10,height:10,borderRadius:3,background:"var(--sur3,#334)",marginRight:5,border:"1px solid var(--bdr)"}}/>Facturado</span>
+            <span><i style={{display:"inline-block",width:10,height:10,borderRadius:3,background:"var(--ok)",marginRight:5}}/>Cobrado</span>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:18,marginBottom:14,flexWrap:"wrap",fontSize:12,color:"var(--txt2)"}}>
+          <span>Facturado: <b style={{color:"var(--txt)"}}>{fmt(sumFact)}</b></span>
+          <span>Cobrado: <b style={{color:"var(--ok)"}}>{fmt(sumCob)}</b></span>
+          {bestMonth.fact>0&&<span>Mejor mes: <b style={{color:"var(--txt)",textTransform:"capitalize"}}>{bestMonth.month} {bestMonth.year}</b> ({fmt(bestMonth.fact)})</span>}
+        </div>
+        <div style={{display:"flex",alignItems:"flex-end",gap:6,height:150}}>
           {monthly.map((m,i)=>(
-            <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:6}}>
-              <div style={{fontSize:10,color:"var(--txt2)",fontWeight:600,textAlign:"center"}}>{m.rev>0?fmt(m.rev).replace("€","").trim():"—"}</div>
-              <div style={{width:"100%",borderRadius:"5px 5px 0 0",background:m.rev>0?"var(--pri)":"var(--sur2)",height:`${Math.max((m.rev/mx)*100,6)}px`,backgroundImage:m.rev>0?"linear-gradient(180deg,var(--pri2),var(--pri))":"none",boxShadow:m.rev>0?"0 3px 12px var(--pri-bdr)":"none",transition:"height .5s ease"}}/>
+            <div key={i} title={`${m.month} ${m.year}
+Facturado: ${fmt(m.fact)}
+Cobrado: ${fmt(m.cob)}`} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",height:"100%",gap:5,minWidth:0}}>
+              <div style={{display:"flex",alignItems:"flex-end",gap:2,width:"100%",height:"100%",justifyContent:"center"}}>
+                <div style={{flex:1,maxWidth:16,height:`${m.fact>0?Math.max(m.fact/mx*100,3):1}%`,background:m.fact>0?"var(--pri)":"var(--bdr)",borderRadius:"4px 4px 0 0",opacity:.85}}/>
+                <div style={{flex:1,maxWidth:16,height:`${m.cob>0?Math.max(m.cob/mx*100,3):1}%`,background:m.cob>0?"var(--ok)":"var(--bdr)",borderRadius:"4px 4px 0 0"}}/>
+              </div>
               <div style={{fontSize:10,color:"var(--txt3)",textTransform:"capitalize"}}>{m.month}</div>
             </div>
           ))}
         </div>
+        <p style={{fontSize:10,color:"var(--txt3)",marginTop:8}}>Pasa el ratón por una barra para ver los importes. Se cuenta por fecha de factura.</p>
       </div>
       {topClients.length>0&&(
         <div className="card" style={{marginBottom:20}}>

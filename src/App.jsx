@@ -16,6 +16,7 @@ import { Products } from "./pages/Products";
 import { Invoices } from "./pages/Invoices";
 import { Quotes } from "./pages/Quotes";
 import { Settings } from "./pages/Settings";
+import { Iva } from "./pages/Iva";
 
 const Splash = ({ text }) => (
   <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "var(--bg)" }}>
@@ -195,7 +196,8 @@ function CompanyApp({ user }) {
             {page === "clients" && <Clients clients={clients} setClients={setClients} invoices={invoices} quotes={quotes} />}
             {page === "products" && <Products products={products} setProducts={setProducts} categories={categories} setCategories={setCategories} company={company} template={template} />}
             {page === "invoices" && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
-            {page === "quotes" && <Quotes quotes={quotes} setQuotes={setQuotes} invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
+            {page === "quotes" && <Quotes onNav={nav} quotes={quotes} setQuotes={setQuotes} invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
+            {page === "iva" && <Iva invoices={invoices} clients={clients} company={company} />}
             {page === "settings" && <Settings company={company} setCompany={setCompany} template={template} setTemplate={setTemplate} exportAll={() => downloadJSON(`clienfy-backup-${new Date().toISOString().slice(0, 10)}.json`, { exportedAt: new Date().toISOString(), ...data })} />}
           </div>
           <div className="app-foot"><span>© {new Date().getFullYear()} Clienfy · Creado por Jose Luis Maya</span><span className="hide-mobile">{company.name}</span></div>

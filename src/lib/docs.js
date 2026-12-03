@@ -164,3 +164,34 @@ export const genCatalogPDF = async (products, company, showIvaLabel, showIvaPric
     toast("Catálogo descargado ✓","ok");
   } catch (e) { console.error(e); toast("No se pudo generar el PDF.","err"); }
 };
+
+// ─── Informe de IVA (para el gestor) ─────────────────────────────
+export const buildIvaHTML = (rows, byRate, totals, label, company) => {
+  rows = escObj(rows); company = escObj(company || {});
+  const pc = company.primaryColor || "#1d6ef5";
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe IVA ${label}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;padding:36px;font-size:12px;line-height:1.5}
+h1{font-size:22px;color:${pc}}h2{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#888;margin:22px 0 8px}
+.sub{color:#666;margin-top:4px}table{width:100%;border-collapse:collapse}th{background:${pc};color:#fff;padding:7px 9px;font-size:10px;text-transform:uppercase;text-align:left}
+td{padding:6px 9px;border-bottom:1px solid #e5e7eb;font-size:11px}.r{text-align:right}tr.tot td{font-weight:800;background:#f1f5f9;border-top:2px solid ${pc}}
+.note{margin-top:20px;font-size:10px;color:#888}</style></head><body>
+<h1>Informe de IVA repercutido — ${label}</h1>
+<div class="sub">${company.name || ""} · NIF ${company.nif || "—"} · Generado el ${new Date().toLocaleDateString("es-ES")}</div>
+<h2>Resumen por tipo de IVA</h2>
+<table><thead><tr><th>Tipo</th><th class="r">Base imponible</th><th class="r">Cuota IVA</th></tr></thead><tbody>
+${byRate.map((r) => `<tr><td>${r.rate}%</td><td class="r">${fmt(r.base)}</td><td class="r">${fmt(r.iva)}</td></tr>`).join("")}
+<tr class="tot"><td>Total</td><td class="r">${fmt(totals.base)}</td><td class="r">${fmt(totals.iva)}</td></tr></tbody></table>
+<h2>Detalle de facturas (${rows.length})</h2>
+<table><thead><tr><th>Fecha</th><th>Número</th><th>Cliente</th><th>NIF</th><th class="r">Base</th><th class="r">IVA</th><th class="r">Total</th></tr></thead><tbody>
+${rows.map((r) => `<tr><td>${fdate(r.date)}</td><td>${r.number}</td><td>${r.client}</td><td>${r.nif}</td><td class="r">${fmt(r.base)}</td><td class="r">${fmt(r.iva)}</td><td class="r">${fmt(r.total)}</td></tr>`).join("")}
+<tr class="tot"><td colspan="4">Total</td><td class="r">${fmt(totals.base)}</td><td class="r">${fmt(totals.iva)}</td><td class="r">${fmt(totals.total)}</td></tr></tbody></table>
+<div class="note">Solo incluye el IVA repercutido de las facturas emitidas. No incluye el IVA soportado (gastos) ni sustituye a la presentación del modelo 303.</div>
+</body></html>`;
+};
+export const genIvaPDF = async (rows, byRate, totals, label, company) => {
+  toast("Generando PDF…");
+  try {
+    downloadBlob(await htmlToPdfBlob(buildIvaHTML(rows, byRate, totals, label, company)), `informe-iva-${safeName(label)}.pdf`);
+    toast("Informe descargado ✓", "ok");
+  } catch (e) { console.error(e); toast("No se pudo generar el PDF.", "err"); }
+};

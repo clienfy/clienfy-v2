@@ -7,7 +7,7 @@ import { downloadCSV } from "../lib/csv";
 import { ShareModal } from "../components/ShareModal";
 
 // ─── QUOTES ───────────────────────────────────────────────────────────────────
-export const Quotes = ({quotes,setQuotes,invoices,setInvoices,clients,products,company,template,pushNotif}) => {
+export const Quotes = ({onNav,quotes,setQuotes,invoices,setInvoices,clients,products,company,template,pushNotif}) => {
   const [modal,setModal]=useState(null);
   const [cur,setCur]=useState(null);
   const [lines,setLines]=useState([]);
@@ -42,10 +42,14 @@ export const Quotes = ({quotes,setQuotes,invoices,setInvoices,clients,products,c
     setModal(null);
   };
   const convert=(quote)=>{
-    const ni={...quote,id:uid(),number:nextNum(invoices,invPfx),type:"invoice",status:"pending",createdAt:new Date().toISOString()};
+    const today=new Date().toISOString().split("T")[0];
+    const due=new Date(Date.now()+30*864e5).toISOString().split("T")[0];
+    const ni={...quote,id:uid(),number:nextNum(invoices,invPfx),type:"invoice",status:"pending",date:today,dueDate:due,fromQuote:quote.number,items:(quote.items||[]).map(i=>({...i,id:uid()})),createdAt:new Date().toISOString()};
+    delete ni.convertedTo;
     setInvoices(p=>[...p,ni]);
-    setQuotes(p=>p.map(x=>x.id===quote.id?{...x,status:"converted"}:x));
-    toast(`✅ Convertido a factura: ${ni.number}`);
+    setQuotes(p=>p.map(x=>x.id===quote.id?{...x,status:"converted",convertedTo:ni.number}:x));
+    toast(`✅ Factura ${ni.number} creada con los datos del presupuesto`,"ok");
+    onNav&&onNav("invoices");
   };
   return (
     <div className="page-in">
@@ -67,14 +71,14 @@ export const Quotes = ({quotes,setQuotes,invoices,setInvoices,clients,products,c
                 <td style={{color:"var(--acc)",fontWeight:700,fontFamily:"monospace",fontSize:12}}>{qt.number}</td>
                 <td><div style={{fontWeight:600}}>{c?.name||"—"}</div><div style={{fontSize:11,color:"var(--txt3)"}}>{c?.company}</div></td>
                 <td className="hide-mobile" style={{color:"var(--txt2)",fontSize:12}}>{fdate(qt.dueDate)}</td>
-                <td><span className={`bdg bdg-${qt.status}`}>{qt.status==="converted"?"Convertido":"Pendiente"}</span></td>
+                <td><span className={`bdg bdg-${qt.status}`}>{qt.status==="converted"?"Convertido":"Pendiente"}</span>{qt.convertedTo&&<div style={{fontSize:10,color:"var(--txt3)",marginTop:3}}>→ {qt.convertedTo}</div>}</td>
                 <td style={{textAlign:"right",fontWeight:800,color:"var(--acc)"}}>{fmt(cal.total)}</td>
                 <td><div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
                   <button className="ico-btn" onClick={()=>{setCur({...qt});setLines(qt.items.map(i=>({...i,id:i.id||uid()})));setModal("form")}}><IC n="edit" s={14}/></button>
                   <button className="ico-btn" onClick={()=>duplicate(qt)} title="Duplicar"><IC n="copy" s={14}/></button>
                   <button className="ico-btn" onClick={()=>{genPDF(qt,c,company,template,"quote");pushNotif&&pushNotif(`📄 Presupuesto ${qt.number} descargado`,"📄");}} title="Descargar PDF"><IC n="pdf" s={14}/></button>
                   <button className="share-btn" onClick={()=>setShareDoc({doc:qt,client:c})} title="Compartir">↑ Enviar</button>
-                  {qt.status!=="converted"&&<button className="btn btn-ok btn-sm" onClick={()=>convert(qt)} title="Convertir a factura"><IC n="conv" s={13}/></button>}
+                  {qt.status!=="converted"&&<button className="btn btn-ok btn-sm" onClick={()=>convert(qt)} title="Convertir en factura (mismo cliente y líneas)"><IC n="conv" s={13}/></button>}
                   <button className="ico-btn err" onClick={()=>setConf(qt.id)}><IC n="del" s={14}/></button>
                 </div></td>
               </tr>;

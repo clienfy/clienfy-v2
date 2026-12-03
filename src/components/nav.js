@@ -5,6 +5,7 @@ export const NAV=[
   {k:"products",l:"Productos",i:"prods"},
   {k:"invoices",l:"Facturas",i:"inv"},
   {k:"quotes",l:"Presupuestos",i:"qt"},
+  {k:"iva",l:"IVA",i:"chart"},
   {k:"settings",l:"Configuración",i:"set"},
 ];
 
