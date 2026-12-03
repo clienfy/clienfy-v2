@@ -4,9 +4,11 @@ import { useState, useRef, useEffect } from "react";
 import { firebaseConfigured, fbAuth } from "./lib/firebase";
 import { D_COMPANY, D_TEMPLATE } from "./lib/utils";
 import { useAuth, useCompanyData } from "./hooks";
-import { IC, ToastHost } from "./components/ui";
+import { IC, ToastHost, toast } from "./components/ui";
 import { setDraftScope } from "./lib/drafts";
 import { downloadJSON } from "./lib/csv";
+import { saveSnapshot } from "./lib/snapshots";
+import { planRestore } from "./lib/restore";
 import { NAV } from "./components/nav";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { AuthScreen } from "./screens/AuthScreen";
@@ -86,6 +88,16 @@ function CompanyApp({ user }) {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+  }, []);
+  // copia automática diaria en este dispositivo (se hace al abrir, con los datos ya cargados)
+  const dataReady = !!data;
+  useEffect(() => { if (dataReady) saveSnapshot(user.companyId, data); }, [dataReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (error) return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
       <div className="card" style={{ maxWidth: 480, textAlign: "center" }}>
@@ -104,9 +116,23 @@ function CompanyApp({ user }) {
   const company = data.company || D_COMPANY;
   const template = data.template || D_TEMPLATE;
   const resolve = (v, cur) => (typeof v === "function" ? v(cur) : v);
+  const TRASHABLE = ["clients", "products", "invoices", "quotes"];
   const make = (key, cur, notify) => (v) => {
     const n = resolve(v, cur);
     notify?.(n, cur);
+    // lo que desaparece de la lista va a la papelera (se puede recuperar 60 días)
+    if (TRASHABLE.includes(key) && Array.isArray(cur)) {
+      const ids = new Set(n.map((x) => x.id));
+      const gone = cur.filter((x) => !ids.has(x.id));
+      if (gone.length) {
+        const now = Date.now(), limit = 60 * 864e5;
+        const t = [...gone.map((item) => ({ tid: `t${now}${Math.random().toString(36).slice(2, 7)}`, kind: key, item, deletedAt: new Date(now).toISOString() })), ...(data.trash || [])]
+          .filter((e) => now - new Date(e.deletedAt).getTime() < limit).slice(0, 150);
+        setData((p) => ({ ...p, [key]: n, trash: t }));
+        persist(key, n); persist("trash", t);
+        return;
+      }
+    }
     setData((p) => ({ ...p, [key]: n }));
     persist(key, n);
   };
@@ -119,13 +145,40 @@ function CompanyApp({ user }) {
     const paid = n.find((inv) => inv.status === "paid" && c.find((x) => x.id === inv.id)?.status !== "paid");
     if (paid) pushNotif(`Factura ${paid.number} marcada como pagada`, "✅");
   });
+  const trash = data.trash || [];
+  const qtemplates = data.qtemplates || [];
+  const setTrash = make("trash", trash);
+  const setQtemplates = make("qtemplates", qtemplates);
   const setCompany = make("company", company);
   const setTemplate = make("template", template);
+  const restoreFromBackup = (b, overwrite, withSettings) => {
+    const { out, stats } = planRestore(data, b, overwrite);
+    setClients(out.clients); setProducts(out.products); setInvoices(out.invoices); setQuotes(out.quotes);
+    if (withSettings) {
+      if (b.company) setCompany(b.company);
+      if (b.template) setTemplate(b.template);
+      if (Array.isArray(b.categories)) setCategories(b.categories);
+    }
+    return stats;
+  };
+  const restoreFromTrash = (t) => {
+    const setter = { clients: setClients, products: setProducts, invoices: setInvoices, quotes: setQuotes }[t.kind];
+    if (setter && !data[t.kind].some((x) => x.id === t.item.id)) setter((p) => [...p, t.item]);
+    setTrash(trash.filter((x) => x.tid !== t.tid));
+    toast("Recuperado ✔", "ok");
+  };
+  const backup = {
+    companyId: user.companyId, data, trash,
+    exportAll: () => downloadJSON(`clienfy-backup-${new Date().toISOString().slice(0, 10)}.json`, { exportedAt: new Date().toISOString(), ...data }),
+    onRestore: restoreFromBackup, onRestoreTrash: restoreFromTrash,
+    onPurge: (tid) => setTrash(trash.filter((x) => x.tid !== tid)), onEmptyTrash: () => setTrash([]),
+  };
   const nav = (k) => { setPage(k); setShowSearch(false); setSearchQ(""); };
   const current = NAV.find((n) => n.k === page);
 
   return (
     <>
+      {!online && <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 9999, background: "#b45309", color: "#fff", textAlign: "center", fontSize: 12, fontWeight: 600, padding: "5px 10px" }}>Sin conexión · puedes seguir trabajando, los cambios se guardarán al volver a tener internet</div>}
       <div className="app">
         <aside className="sidebar">
           <div className="sb-brand">
@@ -196,9 +249,9 @@ function CompanyApp({ user }) {
             {page === "clients" && <Clients clients={clients} setClients={setClients} invoices={invoices} quotes={quotes} />}
             {page === "products" && <Products products={products} setProducts={setProducts} categories={categories} setCategories={setCategories} company={company} template={template} />}
             {page === "invoices" && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
-            {page === "quotes" && <Quotes onNav={nav} quotes={quotes} setQuotes={setQuotes} invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
+            {page === "quotes" && <Quotes onNav={nav} qtemplates={qtemplates} setQtemplates={setQtemplates} setClients={setClients} quotes={quotes} setQuotes={setQuotes} invoices={invoices} setInvoices={setInvoices} clients={clients} products={products} company={company} template={template} pushNotif={pushNotif} />}
             {page === "iva" && <Iva invoices={invoices} clients={clients} company={company} />}
-            {page === "settings" && <Settings company={company} setCompany={setCompany} template={template} setTemplate={setTemplate} exportAll={() => downloadJSON(`clienfy-backup-${new Date().toISOString().slice(0, 10)}.json`, { exportedAt: new Date().toISOString(), ...data })} />}
+            {page === "settings" && <Settings company={company} setCompany={setCompany} template={template} setTemplate={setTemplate} backup={backup} />}
           </div>
           <div className="app-foot"><span>© {new Date().getFullYear()} Clienfy · Creado por Jose Luis Maya</span><span className="hide-mobile">{company.name}</span></div>
         </main>

@@ -3,13 +3,14 @@ import { uid, fmt, fdate, nextNum, calcDoc } from "../lib/utils";
 import { genPDF, dlHTML, buildInvoiceHTML, buildCatalogHTML } from "../lib/docs";
 import { IC, Toggle, Modal, Confirm, PageHdr, StatCard, DocLines, toast } from "../components/ui";
 import { ShareModal } from "../components/ShareModal";
+import { BackupPanel } from "../components/BackupPanel";
 
 // ─── SETTINGS ─────────────────────────────────────────────────────────────────
 const FONTS=["Montserrat","Georgia","Trebuchet MS","Verdana","Arial","Courier New","Times New Roman"];
 const LAYOUTS=[{k:"classic",l:"Clásico",d:"Cabecera con línea inferior"},{k:"modern",l:"Moderno",d:"Cabecera con fondo de color"},{k:"minimal",l:"Minimalista",d:"Solo línea fina"}];
 const PALETTES=[{p:"#1d6ef5",a:"#11c48a",n:"Azul"},{p:"#1a1a2e",a:"#e94560",n:"Dark"},{p:"#065f46",a:"#10b981",n:"Verde"},{p:"#7c3aed",a:"#f59e0b",n:"Morado"},{p:"#1e293b",a:"#0ea5e9",n:"Slate"},{p:"#9f1239",a:"#fb7185",n:"Rojo"}];
 
-export const Settings = ({company,setCompany,template,setTemplate,exportAll}) => {
+export const Settings = ({company,setCompany,template,setTemplate,backup}) => {
   const [tab,setTab]=useState("empresa");
   const [form,setForm]=useState({...company});
   const [tpl,setTpl]=useState({...template});
@@ -77,15 +78,11 @@ export const Settings = ({company,setCompany,template,setTemplate,exportAll}) =>
         <Tab id="plantilla" label="Plantilla PDF" ico="inv"/>
         <Tab id="textos" label="Textos" ico="qt"/>
         <Tab id="numeracion" label="Numeración" ico="set"/>
-        <Tab id="datos" label="Copia de seguridad" ico="dl"/>
+        <Tab id="datos" label="Copias y papelera" ico="dl"/>
       </div>
 
       {/* EMPRESA */}
-      {tab==="datos"&&<div className="card">
-        <h3 style={{fontSize:14,marginBottom:8}}>Copia de seguridad</h3>
-        <p style={{color:"var(--txt2)",fontSize:13,marginBottom:16,maxWidth:520}}>Descarga todos tus datos (clientes, productos, facturas, presupuestos y ajustes) en un archivo JSON. Guárdalo en un sitio seguro: es tu red de seguridad ante cualquier imprevisto.</p>
-        <button className="btn btn-pri" onClick={()=>{exportAll&&exportAll();toast("Copia descargada ✔","ok")}}><IC n="dl" s={15}/>Descargar copia (.json)</button>
-      </div>}
+      {tab==="datos"&&backup&&<BackupPanel {...backup}/>}
       {tab==="empresa"&&<div className="card">
         <h3 style={{fontSize:14,marginBottom:18}}>Datos de la Empresa</h3>
         <div className="fgrid">

@@ -39,3 +39,9 @@ export const D_QUOTES = [
   {id:"q1",number:"PRE-2024-0001",type:"quote",clientId:"c2",date:"2024-03-20",dueDate:"2024-04-20",status:"pending",items:[{id:"l4",productId:"p4",name:"Licencia Software Pro",qty:2,price:499,iva:21,discount:5}],notes:"Válido 30 días."},
 ];
 export const LOGO = `${import.meta.env.BASE_URL}logo.jpg`;
+
+// Fecha local en formato YYYY-MM-DD (toISOString() usa UTC y a primera hora devolvía el día anterior)
+export const todayISO = (plusDays = 0) => {
+  const d = new Date(); d.setDate(d.getDate() + plusDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};

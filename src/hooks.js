@@ -13,16 +13,20 @@ export const useAuth = () => {
 const COLLECTIONS = ["clients", "products", "invoices", "quotes"];
 
 const loadCompanyData = async (companyId) => {
-  const [company, template, categoriesDoc, ...lists] = await Promise.all([
+  const [company, template, categoriesDoc, trashDoc, tplDoc, ...lists] = await Promise.all([
     fbDB.getMeta(companyId, "config"),
     fbDB.getMeta(companyId, "template"),
     fbDB.getMeta(companyId, "categories"),
+    fbDB.getMeta(companyId, "trash").catch(() => null),
+    fbDB.getMeta(companyId, "quoteTemplates").catch(() => null),
     ...COLLECTIONS.map((c) => fbDB.getCollection(companyId, c)),
   ]);
   const data = {
     company: company || { ...D_COMPANY },
     template: template || { ...D_TEMPLATE },
     categories: categoriesDoc?.list || [],
+    trash: trashDoc?.list || [],
+    qtemplates: tplDoc?.list || [],
   };
   COLLECTIONS.forEach((c, i) => (data[c] = lists[i]));
   return data;
@@ -59,6 +63,8 @@ export const useCompanyData = (companyId) => {
       if (key === "company") await fbDB.setMeta(companyId, "config", value);
       else if (key === "template") await fbDB.setMeta(companyId, "template", value);
       else if (key === "categories") await fbDB.setMeta(companyId, "categories", { list: value });
+      else if (key === "trash") await fbDB.setMeta(companyId, "trash", { list: value });
+      else if (key === "qtemplates") await fbDB.setMeta(companyId, "quoteTemplates", { list: value });
       else await fbDB.syncCollection(companyId, key, saved.current[key] || [], value);
       saved.current[key] = value;
       if (dirty.current[key] === value) delete dirty.current[key];

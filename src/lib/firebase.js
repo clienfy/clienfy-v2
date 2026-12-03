@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail, signOut, updateProfile, browserLocalPersistence, setPersistence,
 } from "firebase/auth";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, serverTimestamp,
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, writeBatch, serverTimestamp,
 } from "firebase/firestore";
 import { uid } from "./utils";
 
@@ -31,7 +31,9 @@ let app, auth, db;
 if (firebaseConfigured) {
   app = initializeApp(config);
   auth = getAuth(app);
-  db = getFirestore(app);
+  // caché local persistente: se puede consultar y editar sin conexión; se sincroniza al volver
+  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch { db = getFirestore(app); }
   setPersistence(auth, browserLocalPersistence).catch(() => {});
 }
 

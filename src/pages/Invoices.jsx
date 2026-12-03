@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from "react";
-import { uid, fmt, fdate, nextNum, calcDoc } from "../lib/utils";
+import { uid, fmt, fdate, nextNum, calcDoc, todayISO } from "../lib/utils";
 import { genPDF, dlHTML, buildInvoiceHTML, buildCatalogHTML } from "../lib/docs";
 import { IC, Toggle, Modal, Confirm, PageHdr, StatCard, DocLines, toast, DraftBanner, DraftTag } from "../components/ui";
 import { useDraft, useDrafts, clearDraft } from "../lib/drafts";
@@ -7,7 +7,7 @@ import { downloadCSV } from "../lib/csv";
 import { ShareModal } from "../components/ShareModal";
 
 // ─── INVOICES ─────────────────────────────────────────────────────────────────
-const emptyInv=(num)=>({id:"",number:num,type:"invoice",clientId:"",date:new Date().toISOString().split("T")[0],dueDate:new Date(Date.now()+30*864e5).toISOString().split("T")[0],status:"pending",items:[],notes:""});
+const emptyInv=(num)=>({id:"",number:num,type:"invoice",clientId:"",date:todayISO(),dueDate:todayISO(30),status:"pending",items:[],notes:""});
 export const Invoices = ({invoices,setInvoices,clients,products,company,template,pushNotif}) => {
   const [modal,setModal]=useState(null);
   const [cur,setCur]=useState(null);
@@ -20,7 +20,7 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
   const drafts=useDrafts("invoice");
   const duplicate=(d)=>{
     const {id:_i,createdAt:_c,...rest}=d;
-    setInvoices(p=>[...p,{...rest,id:uid(),number:nextNum(invoices,pfx),status:"pending",date:new Date().toISOString().split("T")[0],dueDate:new Date(Date.now()+30*864e5).toISOString().split("T")[0],items:d.items.map(i=>({...i,id:uid()})),createdAt:new Date().toISOString()}]);
+    setInvoices(p=>[...p,{...rest,id:uid(),number:nextNum(invoices,pfx),status:"pending",date:todayISO(),dueDate:todayISO(30),items:d.items.map(i=>({...i,id:uid()})),createdAt:new Date().toISOString()}]);
     toast("Duplicado como borrador nuevo ✔","ok");
   };
   const exportCSV=()=>downloadCSV("facturas.csv",["Número","Cliente","Empresa","Fecha","Vencimiento","Estado","Base","IVA","Total"],invoices.map(d=>{const cl=clients.find(x=>x.id===d.clientId);const k=calcDoc(d,cl?.hasIva!==false);return [d.number,cl?.name,cl?.company,fdate(d.date),fdate(d.dueDate),d.status==="paid"?"Pagada":d.status==="converted"?"Convertido":"Pendiente",k.subtotal.toFixed(2).replace(".",","),k.totalIva.toFixed(2).replace(".",","),k.total.toFixed(2).replace(".",",")];}));
