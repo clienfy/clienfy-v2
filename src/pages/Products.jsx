@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import { uid, fmt, fdate, nextNum, calcDoc } from "../lib/utils";
-import { genPDF, dlHTML, buildInvoiceHTML, buildCatalogHTML } from "../lib/docs";
+import { genCatalogPDF, genPDF, dlHTML, buildInvoiceHTML, buildCatalogHTML } from "../lib/docs";
 import { IC, Toggle, Modal, Confirm, PageHdr, StatCard, DocLines, toast, DraftBanner, DraftTag } from "../components/ui";
 import { useDraft, useDrafts, clearDraft } from "../lib/drafts";
 import { downloadCSV } from "../lib/csv";
@@ -79,7 +79,7 @@ export const Products = ({products,setProducts,categories,setCategories,company,
       {/* Modal catálogo con opciones IVA */}
       {catModal&&(
         <Modal title="Generar Catálogo PDF" onClose={()=>setCatModal(false)}
-          onSave={()=>{dlHTML(buildCatalogHTML(products,company,catOpts.showIvaLabel,catOpts.showIvaPrice),`catalogo-${company.name.replace(/\s/g,"-")}.html`);setCatModal(false);}}
+          onSave={()=>{genCatalogPDF(products,company,catOpts.showIvaLabel,catOpts.showIvaPrice);setCatModal(false);}}
           saveLabel="Descargar Catálogo">
           <p style={{color:"var(--txt2)",fontSize:13,marginBottom:20}}>Configura cómo se mostrarán los precios en el catálogo.</p>
           <div style={{display:"flex",flexDirection:"column",gap:16}}>

@@ -1,4 +1,6 @@
 import { fmt, fdate, calcDoc } from "./utils";
+import { htmlToPdfBlob, downloadBlob, safeName } from "./pdf";
+import { toast } from "../components/ui";
 
 // Escapa HTML en todas las cadenas (evita inyección de código en facturas/catálogos)
 const escStr = (s) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -17,7 +19,6 @@ export const dlHTML = (html, name) => {
 };
 
 export const buildInvoiceHTML = (doc, client, company, tpl={}, type="invoice") => {
-  doc=escObj(doc); client=escObj(client); company=escObj(company||{}); tpl=escObj(tpl||{});
   doc=escObj(doc); client=escObj(client); company=escObj(company||{}); tpl=escObj(tpl||{});
   const calc = calcDoc(doc, client?.hasIva!==false);
   const title = type==="invoice" ? "FACTURA" : "PRESUPUESTO";
@@ -81,7 +82,7 @@ tbody td{padding:10px 14px;border-bottom:1px solid #eee;font-size:12px}
 </div>
 <div class="parties">
   <div class="pbox"><div class="plbl">Datos del Emisor</div><div class="pname">${company.name}</div><div class="pinfo">${company.address}<br>NIF: ${company.nif}<br>${company.email}</div></div>
-  <div class="pbox"><div class="plbl">Facturar a</div><div class="pname">${client?.name||"—"}</div><div class="pinfo">${client?.company?`<strong>${client.company}</strong><br>`:""}${client?.address||""}<br>NIF: ${client?.nif||"—"}<br>${client?.email||""}</div></div>
+  <div class="pbox"><div class="plbl">${type==="invoice"?"Facturar a":"Presupuesto para"}</div><div class="pname">${client?.name||"—"}</div><div class="pinfo">${client?.company?`<strong>${client.company}</strong><br>`:""}${client?.address||""}<br>NIF: ${client?.nif||"—"}<br>${client?.email||""}</div></div>
 </div>
 <table>
   <thead><tr><th style="text-align:left">Descripción</th><th class="tr">Cant.</th><th class="tr">Precio</th><th class="tr">Dto.</th>${client?.hasIva!==false?'<th class="tr">IVA</th>':""}<th class="tr">Total</th></tr></thead>
@@ -144,6 +145,22 @@ ${cats.map(cat=>{
 </body></html>`;
 };
 
-export const genPDF = (doc, client, company, tpl, type="invoice") => {
-  dlHTML(buildInvoiceHTML(doc,client,company,tpl,type), `${doc.number}.html`);
+// PDF directo: se genera y descarga el .pdf con un clic
+export const makeDocPdf = (doc, client, company, tpl, type="invoice") =>
+  htmlToPdfBlob(buildInvoiceHTML(doc, client, company, tpl, type));
+export const genPDF = async (doc, client, company, tpl, type="invoice") => {
+  toast("Generando PDF…");
+  try {
+    const blob = await makeDocPdf(doc, client, company, tpl, type);
+    downloadBlob(blob, `${safeName(doc.number)}.pdf`);
+    toast("PDF descargado ✓","ok");
+  } catch (e) { console.error(e); toast("No se pudo generar el PDF.","err"); }
+};
+export const genCatalogPDF = async (products, company, showIvaLabel, showIvaPrice) => {
+  toast("Generando PDF…");
+  try {
+    const blob = await htmlToPdfBlob(buildCatalogHTML(products, company, showIvaLabel, showIvaPrice));
+    downloadBlob(blob, `catalogo-${safeName(company.name)}.pdf`);
+    toast("Catálogo descargado ✓","ok");
+  } catch (e) { console.error(e); toast("No se pudo generar el PDF.","err"); }
 };

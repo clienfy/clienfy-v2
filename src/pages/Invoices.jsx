@@ -79,6 +79,7 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
                   <button className="ico-btn" onClick={()=>duplicate(inv)} title="Duplicar"><IC n="copy" s={14}/></button>
                   <button className="ico-btn" onClick={()=>{genPDF(inv,c,company,template,"invoice");pushNotif&&pushNotif(`📄 Factura ${inv.number} descargada`,"📄");}} title="Descargar PDF"><IC n="pdf" s={14}/></button>
                   <button className="share-btn" onClick={()=>setShareDoc({doc:inv,client:c})} title="Compartir">↑ Enviar</button>
+                  {ov&&<button className="share-btn" style={{color:"var(--warn)"}} onClick={()=>setShareDoc({doc:inv,client:c,reminder:true})} title="Recordar pago por WhatsApp o email">🔔 Recordar</button>}
                   <button className="ico-btn err" onClick={()=>setConf(inv.id)}><IC n="del" s={14}/></button>
                 </div></td>
               </tr>;
@@ -103,7 +104,7 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
         </Modal>
       )}
       {conf&&<Confirm msg="¿Eliminar esta factura?" onOk={()=>{setInvoices(p=>p.filter(i=>i.id!==conf));setConf(null)}} onCancel={()=>setConf(null)}/>}
-      {shareDoc&&<ShareModal doc={shareDoc.doc} client={shareDoc.client} company={company} template={template} type="invoice" onClose={()=>setShareDoc(null)} pushNotif={pushNotif}/>}
+      {shareDoc&&<ShareModal doc={shareDoc.doc} client={shareDoc.client} company={company} template={template} type="invoice" reminder={shareDoc.reminder} onClose={()=>setShareDoc(null)} pushNotif={pushNotif}/>}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import { uid, fmt, fdate, nextNum, calcDoc } from "../lib/utils";
+import { waLink, mailtoLink } from "../lib/share";
 import { genPDF, dlHTML, buildInvoiceHTML, buildCatalogHTML } from "../lib/docs";
 import { IC, Toggle, Modal, Confirm, PageHdr, StatCard, DocLines, toast, DraftBanner, DraftTag } from "../components/ui";
 import { useDraft, useDrafts, clearDraft } from "../lib/drafts";
@@ -48,6 +49,8 @@ export const Clients = ({clients,setClients,invoices,quotes}) => {
                 <td className="hide-mobile" style={{color:"var(--txt2)",fontSize:12}}>{c.email}</td>
                 <td><span className={`bdg bdg-${c.hasIva?"active":"inactive"}`}>{c.hasIva?"Con IVA":"Sin IVA"}</span></td>
                 <td><div style={{display:"flex",gap:5}}>
+                  {c.phone&&<button className="ico-btn" title="WhatsApp" onClick={()=>window.open(waLink(c.phone,""),"_blank")}>💬</button>}
+                  {c.email&&<button className="ico-btn" title="Enviar email" onClick={()=>{window.location.href=mailtoLink(c.email,"","")}}>✉️</button>}
                   <button className="ico-btn" onClick={()=>{setCur({...c});setModal("edit")}}><IC n="edit" s={14}/></button>
                   <button className="ico-btn err" onClick={()=>setConf(c.id)}><IC n="del" s={14}/></button>
                 </div></td>
