@@ -95,14 +95,38 @@ export const StatCard = ({label, value, icon, color="--pri", sub}) => (
 );
 
 // ─── DOCUMENT LINES ──────────────────────────────────────────────────────────
+// Campo numérico sin flechas: vacío cuando vale 0, acepta coma o punto
+const parseNum = (t) => { const n = parseFloat(String(t).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+export const NumInput = ({ value, onChange, onBlur, onKeyDown, placeholder = "", style, max, ...rest }) => {
+  const [text, setText] = useState(value ? String(value) : "");
+  useEffect(() => { if (parseNum(text) !== (Number(value) || 0)) setText(value ? String(value) : ""); }, [value]); // eslint-disable-line
+  return <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={text} placeholder={placeholder} style={style}
+    onFocus={(e) => e.target.select()}
+    onKeyDown={onKeyDown}
+    onBlur={onBlur}
+    onChange={(e) => {
+      const t = e.target.value;
+      if (!/^\d*[.,]?\d*$/.test(t)) return;
+      let n = parseNum(t);
+      if (max != null && n > max) n = max;
+      setText(max != null && n === max && parseNum(t) > max ? String(max) : t);
+      onChange(n);
+    }} />;
+};
+
+// ─── DOCUMENT LINES ──────────────────────────────────────────────────────────
 export const DocLines = ({items, setItems, products, hasIva}) => {
   const add = () => setItems(p=>[...p,{id:uid(),productId:"",name:"",qty:1,price:0,iva:21,discount:0}]);
   const upd = (id,k,v) => setItems(p=>p.map(l=>l.id===id?{...l,[k]:v}:l));
   const rm = (id) => setItems(p=>p.filter(l=>l.id!==id));
+  const dup = (id) => setItems(p=>{ const i=p.findIndex(l=>l.id===id); if(i<0) return p; const c=[...p]; c.splice(i+1,0,{...p[i],id:uid()}); return c; });
+  const move = (id,d) => setItems(p=>{ const i=p.findIndex(l=>l.id===id), j=i+d; if(i<0||j<0||j>=p.length) return p; const c=[...p]; [c[i],c[j]]=[c[j],c[i]]; return c; });
   const selProd = (lid, pid) => {
     const pr = products.find(p=>p.id===pid);
     if(pr) setItems(p=>p.map(l=>l.id===lid?{...l,productId:pid,name:pr.name,price:pr.price,iva:pr.iva}:l));
+    else upd(lid,"productId","");
   };
+  const enterAdd = (isLast) => (e) => { if(e.key==="Enter" && isLast){ e.preventDefault(); add(); } };
   const calc = calcDoc({items},hasIva);
   return (
     <div>
@@ -115,11 +139,12 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
             <th style={{width:110,textAlign:"right"}}>Dto %</th>
             {hasIva&&<th style={{width:120,textAlign:"right"}}>IVA %</th>}
             <th style={{width:130,textAlign:"right"}}>Total</th>
-            <th style={{width:36}}/>
+            <th style={{width:112}}/>
           </tr></thead>
           <tbody>
             {items.map((line,i)=>{
               const cl = calc.items[i]||{};
+              const last = i===items.length-1;
               return <tr key={line.id}>
                 <td>
                   <div style={{display:"flex",flexDirection:"column",gap:5}}>
@@ -130,12 +155,17 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
                     <input value={line.name} onChange={e=>upd(line.id,"name",e.target.value)} placeholder="Descripción libre..." style={{fontSize:12}}/>
                   </div>
                 </td>
-                <td><input type="number" min="1" value={line.qty} onChange={e=>upd(line.id,"qty",parseFloat(e.target.value)||1)} style={{textAlign:"center",fontSize:15,padding:"10px 8px",fontWeight:600}}/></td>
-                <td><input type="number" min="0" step=".01" value={line.price} onChange={e=>upd(line.id,"price",parseFloat(e.target.value)||0)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
-                <td><input type="number" min="0" max="100" value={line.discount} onChange={e=>upd(line.id,"discount",parseFloat(e.target.value)||0)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
+                <td><NumInput value={line.qty} onChange={v=>upd(line.id,"qty",v)} onBlur={()=>{ if(!line.qty) upd(line.id,"qty",1); }} style={{textAlign:"center",fontSize:15,padding:"10px 8px",fontWeight:600}}/></td>
+                <td><NumInput value={line.price} placeholder="0,00" onChange={v=>upd(line.id,"price",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
+                <td><NumInput value={line.discount} max={100} placeholder="0" onChange={v=>upd(line.id,"discount",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
                 {hasIva&&<td><select value={line.iva} onChange={e=>upd(line.id,"iva",parseFloat(e.target.value))} style={{textAlign:"right",fontSize:15,padding:"10px 8px",fontWeight:600}}>{[0,4,10,21].map(v=><option key={v} value={v}>{v}%</option>)}</select></td>}
                 <td style={{textAlign:"right",fontWeight:700}}>{fmt(cl.total||0)}</td>
-                <td><button className="ico-btn err" onClick={()=>rm(line.id)}><IC n="x" s={13}/></button></td>
+                <td><div style={{display:"flex",gap:2}}>
+                  <button className="ico-btn" title="Subir" disabled={i===0} onClick={()=>move(line.id,-1)}>↑</button>
+                  <button className="ico-btn" title="Bajar" disabled={last} onClick={()=>move(line.id,1)}>↓</button>
+                  <button className="ico-btn" title="Duplicar línea" onClick={()=>dup(line.id)}><IC n="copy" s={13}/></button>
+                  <button className="ico-btn err" title="Quitar línea" onClick={()=>rm(line.id)}><IC n="x" s={13}/></button>
+                </div></td>
               </tr>;
             })}
           </tbody>
@@ -154,6 +184,7 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
           <div style={{display:"flex",justifyContent:"space-between",fontSize:17,fontWeight:800,fontFamily:"Syne"}}>
             <span>TOTAL</span><span style={{color:"var(--pri)"}}>{fmt(calc.total)}</span>
           </div>
+          <div style={{fontSize:11,color:"var(--txt3)",marginTop:6,textAlign:"right"}}>{items.length} {items.length===1?"línea":"líneas"} · Enter en el precio añade otra</div>
         </div>
       </div>
     </div>

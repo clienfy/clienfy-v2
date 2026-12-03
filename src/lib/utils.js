@@ -8,7 +8,7 @@ export const nextNum = (list, prefix="FAC") => {
 };
 export const calcDoc = (doc, hasIva=true) => {
   const items = (doc.items||[]).map(item => {
-    const base = item.qty*item.price*(1-(item.discount||0)/100);
+    const base = (Number(item.qty)||0)*(Number(item.price)||0)*(1-(Number(item.discount)||0)/100);
     const ivaAmt = hasIva ? base*(item.iva||0)/100 : 0;
     return {...item, base, ivaAmt, total: base+ivaAmt};
   });

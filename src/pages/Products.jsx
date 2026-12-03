@@ -32,7 +32,7 @@ export const Products = ({products,setProducts,categories,setCategories,company,
   const save=()=>{
     if(!cur.name.trim()||!cur.price)return toast("Nombre y precio obligatorios.");
     clearDraft(dKey);
-    const d={...cur,price:parseFloat(cur.price)};
+    const d={...cur,price:parseFloat(String(cur.price).replace(",","."))};
     if(modal==="new") setProducts(p=>[...p,{...d,id:uid()}]);
     else setProducts(p=>p.map(x=>x.id===d.id?d:x));
     setModal(null);setShowNewCat(false);setNewCatInput("");
@@ -163,12 +163,12 @@ export const Products = ({products,setProducts,categories,setCategories,company,
               )}
             </div>
             <div className="ffull"><label>Descripción</label><textarea value={cur.description} onChange={e=>setCur(p=>({...p,description:e.target.value}))} rows={2} placeholder="Descripción del producto..."/></div>
-            <div><label>Precio base (sin IVA) *</label><input type="number" min="0" step=".01" value={cur.price} onChange={e=>setCur(p=>({...p,price:e.target.value}))} placeholder="0.00"/></div>
+            <div><label>Precio base (sin IVA) *</label><input type="text" inputMode="decimal" autoComplete="off" value={cur.price} onChange={e=>{const t=e.target.value;if(/^\d*[.,]?\d*$/.test(t))setCur(p=>({...p,price:t}))}} onFocus={e=>e.target.select()} placeholder="0,00"/></div>
             <div><label>IVA aplicable</label><select value={cur.iva} onChange={e=>setCur(p=>({...p,iva:parseFloat(e.target.value)}))}>{[0,4,10,21].map(v=><option key={v} value={v}>{v}% {v===0?"— Exento":v===4?"— Superreducido":v===10?"— Reducido":"— General"}</option>)}</select></div>
             <div><label>Estado</label><Toggle on={cur.active} onToggle={()=>setCur(p=>({...p,active:!p.active}))} labelOn="Activo" labelOff="Inactivo"/></div>
           </div>
           {cur.price&&<div style={{marginTop:14,padding:"11px 14px",background:"var(--pri-bg)",borderRadius:7,fontSize:13,color:"var(--txt2)"}}>
-            Precio con IVA ({cur.iva}%): <strong style={{color:"var(--txt)"}}>{fmt(parseFloat(cur.price||0)*(1+(cur.iva||0)/100))}</strong>
+            Precio con IVA ({cur.iva}%): <strong style={{color:"var(--txt)"}}>{fmt(parseFloat(String(cur.price||0).replace(",","."))*(1+(cur.iva||0)/100))}</strong>
           </div>}
         </Modal>
       )}

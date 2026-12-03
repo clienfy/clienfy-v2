@@ -33,8 +33,10 @@ export const Quotes = ({quotes,setQuotes,invoices,setInvoices,clients,products,c
   const clientHasIva = cur ? (clients.find(c=>c.id===cur.clientId)?.hasIva!==false) : true;
   const save=()=>{
     if(!cur.clientId||!lines.length)return toast("Selecciona cliente y añade líneas.");
+    const clean=lines.filter(l=>(l.name||"").trim()||l.price);
+    if(!clean.length)return toast("Añade al menos una línea con descripción o precio.");
     clearDraft(dKey);
-    const doc={...cur,items:lines};
+    const doc={...cur,items:clean};
     if(!doc.id) setQuotes(p=>[...p,{...doc,id:uid(),createdAt:new Date().toISOString()}]);
     else setQuotes(p=>p.map(x=>x.id===doc.id?doc:x));
     setModal(null);

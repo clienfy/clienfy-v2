@@ -36,8 +36,10 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
   const save=()=>{
     if(!cur.clientId)return toast("Selecciona un cliente.");
     if(!lines.length)return toast("Añade al menos una línea.");
+    const clean=lines.filter(l=>(l.name||"").trim()||l.price);
+    if(!clean.length)return toast("Añade al menos una línea con descripción o precio.");
     clearDraft(dKey);
-    const doc={...cur,items:lines};
+    const doc={...cur,items:clean};
     if(!doc.id) setInvoices(p=>[...p,{...doc,id:uid(),createdAt:new Date().toISOString()}]);
     else setInvoices(p=>p.map(i=>i.id===doc.id?doc:i));
     setModal(null);
