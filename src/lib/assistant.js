@@ -125,7 +125,8 @@ const EUR_RX = new RegExp(`${NUM}\\s*(?:€|euros?\\b|eur\\b)|€\\s*${NUM}`, "i
 const TAIL_NUM_RX = new RegExp(`(?:^|\\s)${NUM}\\s*$`);
 export const takePrice = (part) => {
   let m = part.match(EUR_RX), how = "euro";
-  if (!m && /\p{L}\S*\s+\d/u.test(part)) { m = part.match(TAIL_NUM_RX); how = "final"; }
+  const looksPhone = /(?:tel|movil|móvil|whats|llam|contact|numero|número)/i.test(part) || /\d[\s.-]\d{2,}\s*$/.test(part) || /\d{9}\s*$/.test(part);
+  if (!m && !looksPhone && /\p{L}\S*\s+\d/u.test(part)) { m = part.match(TAIL_NUM_RX); how = "final"; }
   if (!m) return null;
   const price = money(m[1] ?? m[2]);
   if (!(price > 0)) return null;
