@@ -112,9 +112,32 @@ const cleanDesc = (seg) => {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 };
 
+// ───── precio escrito por el cliente («40€», «50 euros», «€45», «1.250,50 €» o un número al final de la línea)
+const money = (str) => {
+  let s = String(str).replace(/\s/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(",", ".");
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+};
+const NUM = "(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)";
+const EUR_RX = new RegExp(`${NUM}\\s*(?:€|euros?\\b|eur\\b)|€\\s*${NUM}`, "i");
+const TAIL_NUM_RX = new RegExp(`(?:^|\\s)${NUM}\\s*$`);
+export const takePrice = (part) => {
+  let m = part.match(EUR_RX), how = "euro";
+  if (!m && /\p{L}\S*\s+\d/u.test(part)) { m = part.match(TAIL_NUM_RX); how = "final"; }
+  if (!m) return null;
+  const price = money(m[1] ?? m[2]);
+  if (!(price > 0)) return null;
+  const n = norm(part);
+  let rest = part.replace(m[0], " ").replace(/\s+/g, " ").trim();
+  for (let i = 0; i < 4; i++) rest = rest.replace(/\s(?:a|por|de|cada una?|c\/u|la unidad|por unidad|en total|total|la pieza)\s*$/, "");
+  return { price, rest, how, total: /\b(?:en total|total|todo junto)\b/.test(n), each: /\b(?:cada|c\/u|la unidad|por unidad|la pieza)\b/.test(n) };
+};
+
 const splitParts = (seg, extra) => {
   // separa «puertas, ventanas y armario» en trabajos distintos sin partir «puerta de haya y sapely»
-  const raw = seg.split(/\s*,\s*|\s+y\s+|\s+e\s+/i);
+  const raw = seg.split(/,\s+|\s+y\s+|\s+e\s+/i);
   const out = [];
   for (const p of raw) {
     const startsQty = /^\s*(?:\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/i.test(norm(p));
@@ -132,14 +155,26 @@ export const extractLines = (text, { products = [], history = [] } = {}) => {
   for (const seg of segs) {
     if (/^(hola|buenos|buenas|gracias|un saludo|saludos|atentamente|hasta)\b/i.test(norm(seg)) && !looksLikeWork(seg, extra)) continue;
     for (const part of splitParts(seg, extra)) {
-      if (!looksLikeWork(part, extra)) continue;
-      const q = getQty(part);
-      let desc = cleanDesc(part);
+      const tp = takePrice(part);
+      if (!looksLikeWork(part, extra) && !(tp && tp.how === "euro")) continue;
+      const body = tp ? tp.rest : part;
+      const q = getQty(body);
+      let desc = cleanDesc(body);
       if (q.measured) desc = desc.replace(/\d+(?:[.,]\d+)?\s*(?:m2|m²|metros cuadrados|metros lineales|metros|ml|m)\s*(?:de\s+)?/i, "").replace(/\s+/g, " ").trim();
       desc = desc.replace(/^(?:de|del)\s+/i, "");
       if (!desc) continue;
       if (q.unit) desc = `${desc.charAt(0).toUpperCase() + desc.slice(1)} (${q.unit})`;
-      lines.push({ source: part.trim(), desc: desc.charAt(0).toUpperCase() + desc.slice(1), qty: q.qty, suggest: suggestPrice(desc, products, history) });
+      let suggest = suggestPrice(desc, products, history);
+      if (tp) {
+        const unit = tp.total && q.qty > 1 ? Math.round((tp.price / q.qty) * 100) / 100 : tp.price;
+        const why = tp.how === "final" ? "número al final de la línea tomado como precio, revísalo"
+          : tp.total && q.qty > 1 ? `${tp.price} € en total entre ${q.qty} unidades`
+          : q.qty > 1 && !tp.each ? "lo he tomado como precio por unidad; si era el total, corrígelo"
+          : "";
+        suggest = { price: unit, iva: suggest?.iva, productId: suggest?.productId || "", name: suggest?.name, confidence: 1,
+          from: `el mensaje del cliente${why ? ` (${why})` : ""}` };
+      }
+      lines.push({ source: part.trim(), desc: desc.charAt(0).toUpperCase() + desc.slice(1), qty: q.qty, suggest });
     }
   }
   return lines;

@@ -39,7 +39,7 @@ export const QuoteAssistant = ({ clients, products, quotes, invoices, company, n
     const iva = Number(company?.ivaDefault ?? 21);
     setLines(r.lines.map((l) => ({
       id: uid(), productId: l.suggest?.productId || "", name: l.desc, qty: l.qty,
-      price: l.suggest?.price || 0, iva: l.suggest?.iva ?? iva, discount: 0, _hint: l.suggest ? `Precio de ${l.suggest.from}` : "",
+      price: l.suggest?.price || 0, iva: l.suggest?.iva ?? iva, discount: 0, _hint: l.suggest ? `Precio: ${l.suggest.from}` : "",
     })));
     setNumber(nextNumber); setDate(today()); setDue(plus30());
   };
