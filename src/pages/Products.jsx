@@ -58,7 +58,7 @@ export const Products = ({products,setProducts,categories,setCategories,company,
           </div>
         </div>
         {filt.length===0?<div className="empty"><div className="ico">📦</div><h3>Sin productos</h3></div>:(
-          <div className="tbl-wrap"><table>
+          <div className="tbl-wrap"><table className="cardrows">
             <thead><tr><th>Nombre</th><th className="hide-mobile">Categoría</th><th style={{textAlign:"right"}}>Precio</th><th style={{textAlign:"right"}} className="hide-mobile">Con IVA</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>{filt.map(p=>(
               <tr key={p.id}>

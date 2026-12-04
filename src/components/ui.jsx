@@ -79,17 +79,17 @@ export const PageHdr = ({title, sub, icon, actions}) => (
       <div style={{width:44,height:44,borderRadius:12,background:"var(--pri-bg)",border:"1px solid rgba(79,110,247,.3)",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--pri)",flexShrink:0}}><IC n={icon} s={21}/></div>
       <div><h1 style={{fontSize:21}}>{title}</h1>{sub&&<p style={{color:"var(--txt2)",fontSize:12,marginTop:2}}>{sub}</p>}</div>
     </div>
-    {actions&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{actions}</div>}
+    {actions&&<div className="ph-actbox" style={{display:"flex",gap:8,flexWrap:"wrap"}}>{actions}</div>}
   </div>
 );
 
 export const StatCard = ({label, value, icon, color="--pri", sub}) => (
-  <div className="card" style={{position:"relative",overflow:"hidden"}}>
+  <div className="card statcard" style={{position:"relative",overflow:"hidden"}}>
     <div style={{position:"absolute",top:0,right:0,width:70,height:70,background:`var(${color}-bg)`,borderRadius:"0 0 0 70px",display:"flex",alignItems:"flex-start",justifyContent:"flex-end",padding:"12px 12px 0 0"}}>
       <IC n={icon} s={20} c={`var(${color})`}/>
     </div>
     <div style={{fontSize:11,color:"var(--txt3)",textTransform:"uppercase",letterSpacing:"1px",fontWeight:600,marginBottom:6}}>{label}</div>
-    <div style={{fontSize:26,fontWeight:800,fontFamily:"Syne",lineHeight:1}}>{value}</div>
+    <div className="sv" style={{fontSize:26,fontWeight:800,fontFamily:"var(--font-h)",lineHeight:1}}>{value}</div>
     {sub&&<div style={{fontSize:11,color:"var(--txt2)",marginTop:5}}>{sub}</div>}
   </div>
 );
@@ -131,7 +131,7 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
   return (
     <div>
       <div className="tbl-wrap">
-        <table style={{minWidth:600}}>
+        <table className="lines-table" style={{minWidth:600}}>
           <thead><tr>
             <th>Producto / Descripción</th>
             <th style={{width:110,textAlign:"center"}}>Cant.</th>
@@ -146,7 +146,7 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
               const cl = calc.items[i]||{};
               const last = i===items.length-1;
               return <tr key={line.id}>
-                <td>
+                <td className="l-desc">
                   <div style={{display:"flex",flexDirection:"column",gap:5}}>
                     <select value={line.productId} onChange={e=>selProd(line.id,e.target.value)} style={{fontSize:12}}>
                       <option value="">— Seleccionar —</option>
@@ -155,12 +155,12 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
                     <input value={line.name} onChange={e=>upd(line.id,"name",e.target.value)} placeholder="Descripción libre..." style={{fontSize:12}}/>
                   </div>
                 </td>
-                <td><NumInput value={line.qty} onChange={v=>upd(line.id,"qty",v)} onBlur={()=>{ if(!line.qty) upd(line.id,"qty",1); }} style={{textAlign:"center",fontSize:15,padding:"10px 8px",fontWeight:600}}/></td>
-                <td><NumInput value={line.price} placeholder="0,00" onChange={v=>upd(line.id,"price",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
-                <td><NumInput value={line.discount} max={100} placeholder="0" onChange={v=>upd(line.id,"discount",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
-                {hasIva&&<td><select value={line.iva} onChange={e=>upd(line.id,"iva",parseFloat(e.target.value))} style={{textAlign:"right",fontSize:15,padding:"10px 8px",fontWeight:600}}>{[0,4,10,21].map(v=><option key={v} value={v}>{v}%</option>)}</select></td>}
-                <td style={{textAlign:"right",fontWeight:700}}>{fmt(cl.total||0)}</td>
-                <td><div style={{display:"flex",gap:2}}>
+                <td data-label="Cantidad"><NumInput value={line.qty} onChange={v=>upd(line.id,"qty",v)} onBlur={()=>{ if(!line.qty) upd(line.id,"qty",1); }} style={{textAlign:"center",fontSize:15,padding:"10px 8px",fontWeight:600}}/></td>
+                <td data-label="Precio €"><NumInput value={line.price} placeholder="0,00" onChange={v=>upd(line.id,"price",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
+                <td data-label="Dto. %"><NumInput value={line.discount} max={100} placeholder="0" onChange={v=>upd(line.id,"discount",v)} onKeyDown={enterAdd(last&&!hasIva)} style={{textAlign:"right",fontSize:15,padding:"10px 8px"}}/></td>
+                {hasIva&&<td data-label="IVA"><select value={line.iva} onChange={e=>upd(line.id,"iva",parseFloat(e.target.value))} style={{textAlign:"right",fontSize:15,padding:"10px 8px",fontWeight:600}}>{[0,4,10,21].map(v=><option key={v} value={v}>{v}%</option>)}</select></td>}
+                <td className="l-tot" data-label="Total" style={{textAlign:"right",fontWeight:700}}>{fmt(cl.total||0)}</td>
+                <td className="l-act"><div style={{display:"flex",gap:2}}>
                   <button className="ico-btn" title="Subir" disabled={i===0} onClick={()=>move(line.id,-1)}>↑</button>
                   <button className="ico-btn" title="Bajar" disabled={last} onClick={()=>move(line.id,1)}>↓</button>
                   <button className="ico-btn" title="Duplicar línea" onClick={()=>dup(line.id)}><IC n="copy" s={13}/></button>
@@ -172,7 +172,7 @@ export const DocLines = ({items, setItems, products, hasIva}) => {
         </table>
       </div>
       <button className="btn btn-sec btn-sm" style={{marginTop:10}} onClick={add}><IC n="plus" s={13}/>Añadir línea</button>
-      <div style={{marginTop:18,display:"flex",justifyContent:"flex-end"}}>
+      <div className="totwrap" style={{marginTop:18,display:"flex",justifyContent:"flex-end"}}>
         <div style={{background:"var(--sur2)",borderRadius:10,padding:"14px 18px",minWidth:270}}>
           <div style={{display:"flex",justifyContent:"space-between",padding:"5px 0",fontSize:13,color:"var(--txt2)"}}>
             <span>Base imponible</span><span>{fmt(calc.subtotal)}</span>

@@ -62,7 +62,7 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
           </div>
         </div>
         {filt.length===0?<div className="empty"><div className="ico">🧾</div><h3>Sin facturas</h3></div>:(
-          <div className="tbl-wrap"><table>
+          <div className="tbl-wrap"><table className="cardrows">
             <thead><tr><th>Número</th><th>Cliente</th><th className="hide-mobile">Fecha</th><th>Estado</th><th style={{textAlign:"right"}}>Total</th><th>Acciones</th></tr></thead>
             <tbody>{filt.map(inv=>{
               const c=clients.find(x=>x.id===inv.clientId);
@@ -70,10 +70,10 @@ export const Invoices = ({invoices,setInvoices,clients,products,company,template
               const ov=inv.status==="pending"&&new Date(inv.dueDate)<new Date();
               return <tr key={inv.id}>
                 <td style={{color:"var(--pri)",fontWeight:700,fontFamily:"monospace",fontSize:12}}>{inv.number}</td>
-                <td><div style={{fontWeight:600}}>{c?.name||"—"}</div><div style={{fontSize:11,color:"var(--txt3)"}}>{c?.company}</div></td>
+                <td className="t-client"><div style={{fontWeight:600}}>{c?.name||"—"}</div><div style={{fontSize:11,color:"var(--txt3)"}}>{c?.company}</div></td>
                 <td className="hide-mobile" style={{color:ov?"var(--err)":"var(--txt2)",fontSize:12}}>{fdate(inv.dueDate)}{ov?" ⚠":""}</td>
                 <td><button onClick={()=>setInvoices(p=>p.map(i=>i.id===inv.id?{...i,status:i.status==="paid"?"pending":"paid"}:i))}><span className={`bdg bdg-${inv.status}`}>{inv.status==="paid"?"Pagada":"Pendiente"}</span></button></td>
-                <td style={{textAlign:"right",fontWeight:800,color:inv.status==="paid"?"var(--ok)":"var(--warn)"}}>{fmt(cal.total)}</td>
+                <td className="t-total" style={{textAlign:"right",fontWeight:800,color:inv.status==="paid"?"var(--ok)":"var(--warn)"}}>{fmt(cal.total)}</td>
                 <td><div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
                   <button className="ico-btn" onClick={()=>{setCur({...inv});setLines(inv.items.map(i=>({...i,id:i.id||uid()})));setModal("form")}}><IC n="edit" s={14}/></button>
                   <button className="ico-btn" onClick={()=>duplicate(inv)} title="Duplicar"><IC n="copy" s={14}/></button>

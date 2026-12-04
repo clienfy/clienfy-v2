@@ -85,17 +85,17 @@ export const Quotes = ({qtemplates=[],setQtemplates,setClients,onNav,quotes,setQ
           <input style={{paddingLeft:36}} placeholder="Buscar presupuesto..." value={q} onChange={e=>setQ(e.target.value)}/>
         </div>
         {filt.length===0?<div className="empty"><div className="ico">📋</div><h3>Sin presupuestos</h3></div>:(
-          <div className="tbl-wrap"><table>
+          <div className="tbl-wrap"><table className="cardrows">
             <thead><tr><th>Número</th><th>Cliente</th><th className="hide-mobile">Válido hasta</th><th>Estado</th><th style={{textAlign:"right"}}>Total</th><th>Acciones</th></tr></thead>
             <tbody>{filt.map(qt=>{
               const c=clients.find(x=>x.id===qt.clientId);
               const cal=calcDoc(qt,c?.hasIva!==false);
               return <tr key={qt.id}>
                 <td style={{color:"var(--acc)",fontWeight:700,fontFamily:"monospace",fontSize:12}}>{qt.number}</td>
-                <td><div style={{fontWeight:600}}>{c?.name||"—"}</div><div style={{fontSize:11,color:"var(--txt3)"}}>{c?.company}</div></td>
+                <td className="t-client"><div style={{fontWeight:600}}>{c?.name||"—"}</div><div style={{fontSize:11,color:"var(--txt3)"}}>{c?.company}</div></td>
                 <td className="hide-mobile" style={{color:"var(--txt2)",fontSize:12}}>{fdate(qt.dueDate)}</td>
                 <td><span className={`bdg bdg-${qt.status}`}>{qt.status==="converted"?"Convertido":"Pendiente"}</span>{qt.convertedTo&&<div style={{fontSize:10,color:"var(--txt3)",marginTop:3}}>→ {qt.convertedTo}</div>}</td>
-                <td style={{textAlign:"right",fontWeight:800,color:"var(--acc)"}}>{fmt(cal.total)}</td>
+                <td className="t-total" style={{textAlign:"right",fontWeight:800,color:"var(--acc)"}}>{fmt(cal.total)}</td>
                 <td><div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
                   <button className="ico-btn" onClick={()=>{setCur({...qt});setLines(qt.items.map(i=>({...i,id:i.id||uid()})));setModal("form")}}><IC n="edit" s={14}/></button>
                   <button className="ico-btn" onClick={()=>duplicate(qt)} title="Duplicar"><IC n="copy" s={14}/></button>

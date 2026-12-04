@@ -3,7 +3,7 @@ import { LOGO } from "./lib/utils";
 import { useState, useRef, useEffect } from "react";
 import { firebaseConfigured, fbAuth } from "./lib/firebase";
 import { D_COMPANY, D_TEMPLATE } from "./lib/utils";
-import { useAuth, useCompanyData } from "./hooks";
+import { useAuth, useCompanyData, DEMO } from "./hooks";
 import { IC, ToastHost, toast } from "./components/ui";
 import { setDraftScope } from "./lib/drafts";
 import { downloadJSON } from "./lib/csv";
@@ -44,12 +44,14 @@ const MissingConfig = () => (
 
 export default function App() {
   const { user, loading } = useAuth_();
-  if (!firebaseConfigured) return <><MissingConfig /><ToastHost /></>;
+  if (!firebaseConfigured && !DEMO) return <><MissingConfig /><ToastHost /></>;
   if (loading) return <Splash text="Cargando…" />;
   return <>{user ? <CompanyApp user={user} /> : <AuthScreen />}<ToastHost /></>;
 }
 // useAuth solo puede usar Firebase si está configurado
-function useAuth_() { return firebaseConfigured ? useAuth() : { user: null, loading: false }; } // eslint-disable-line react-hooks/rules-of-hooks
+function useAuth_() { return firebaseConfigured || DEMO ? useAuth() : { user: null, loading: false }; } // eslint-disable-line react-hooks/rules-of-hooks
+
+const MAIN_NAV = ["dashboard", "clients", "invoices", "quotes"];
 
 function CompanyApp({ user }) {
   const { data, setData, persist, syncing, error } = useCompanyData(user.companyId);
@@ -58,6 +60,7 @@ function CompanyApp({ user }) {
   const [searchQ, setSearchQ] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
+  const [more, setMore] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const searchRef = useRef();
   setDraftScope(user.companyId);
@@ -173,7 +176,7 @@ function CompanyApp({ user }) {
     onRestore: restoreFromBackup, onRestoreTrash: restoreFromTrash,
     onPurge: (tid) => setTrash(trash.filter((x) => x.tid !== tid)), onEmptyTrash: () => setTrash([]),
   };
-  const nav = (k) => { setPage(k); setShowSearch(false); setSearchQ(""); };
+  const nav = (k) => { setPage(k); setShowSearch(false); setSearchQ(""); setMore(false); };
   const current = NAV.find((n) => n.k === page);
 
   return (
@@ -258,12 +261,33 @@ function CompanyApp({ user }) {
       </div>
 
       <nav className="mobile-bottom-nav" aria-label="Principal">
-        {NAV.map((item) => (
+        {NAV.filter((n) => MAIN_NAV.includes(n.k)).map((item) => (
           <button key={item.k} className={`mobile-nav-item${page === item.k ? " active" : ""}`} onClick={() => nav(item.k)}>
-            <IC n={item.i} s={21} /><span>{item.l}</span>
+            <IC n={item.i} s={22} /><span>{item.l}</span>
           </button>
         ))}
+        <button className={`mobile-nav-item${!MAIN_NAV.includes(page) || more ? " active" : ""}`} onClick={() => setMore((p) => !p)} aria-expanded={more}>
+          <IC n="menu" s={22} /><span>Más</span>
+        </button>
       </nav>
+      {more && (
+        <div className="share-panel more-panel" style={{ zIndex: 600, alignItems: "flex-end", paddingBottom: "calc(var(--mobile-nav-h) + env(safe-area-inset-bottom,0px))" }} onClick={(e) => e.target === e.currentTarget && setMore(false)}>
+          <div className="share-sheet" style={{ borderRadius: 20, margin: "0 10px", width: "calc(100% - 20px)" }}>
+            <div style={{ fontSize: 12, color: "var(--txt3)", marginBottom: 10 }}>{company.name} · {user.email}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 12 }}>
+              {NAV.filter((n) => !MAIN_NAV.includes(n.k)).map((item) => (
+                <button key={item.k} onClick={() => nav(item.k)} className="btn btn-sec" style={{ flexDirection: "column", gap: 6, padding: "14px 6px", ...(page === item.k ? { borderColor: "var(--pri)", color: "var(--pri)" } : {}) }}>
+                  <IC n={item.i} s={22} /><span style={{ fontSize: 12 }}>{item.l}</span>
+                </button>
+              ))}
+              <button onClick={() => setDark((p) => !p)} className="btn btn-sec" style={{ flexDirection: "column", gap: 6, padding: "14px 6px" }}>
+                <span style={{ fontSize: 20, lineHeight: 1 }}>{dark ? "☀️" : "🌙"}</span><span style={{ fontSize: 12 }}>{dark ? "Modo claro" : "Modo oscuro"}</span>
+              </button>
+            </div>
+            <button onClick={() => fbAuth.signOut()} className="btn btn-sec" style={{ width: "100%" }}><IC n="x" s={14} />Cerrar sesión</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

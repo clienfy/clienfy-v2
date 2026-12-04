@@ -38,7 +38,7 @@ export const Clients = ({clients,setClients,invoices,quotes}) => {
           <input style={{paddingLeft:36}} placeholder="Buscar cliente..." value={q} onChange={e=>setQ(e.target.value)}/>
         </div>
         {filt.length===0?<div className="empty"><div className="ico">👤</div><h3>Sin clientes</h3></div>:(
-          <div className="tbl-wrap"><table>
+          <div className="tbl-wrap"><table className="cardrows">
             <thead><tr><th>Cliente</th><th className="hide-mobile">Empresa</th><th className="hide-mobile">Email</th><th>IVA</th><th>Acciones</th></tr></thead>
             <tbody>{filt.map(c=>(
               <tr key={c.id}>

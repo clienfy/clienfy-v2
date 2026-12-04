@@ -52,7 +52,7 @@ export const Dashboard = ({clients,products,invoices,quotes,onNav}) => {
       <div className="stats4" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14,marginBottom:20}}>
         {navCards.map(card=>(
           <button key={card.k} onClick={()=>onNav(card.k)} style={{all:"unset",cursor:"pointer",display:"block"}}>
-            <div className="card" style={{textAlign:"center",padding:"22px 16px"}}
+            <div className="card navcard" style={{textAlign:"center",padding:"22px 16px"}}
               onMouseEnter={e=>{e.currentTarget.style.borderColor=`var(${card.c})`;e.currentTarget.style.transform="translateY(-2px)"}}
               onMouseLeave={e=>{e.currentTarget.style.borderColor="var(--bdr)";e.currentTarget.style.transform=""}}>
               <div style={{width:48,height:48,borderRadius:12,background:`var(${card.c}-bg)`,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",color:`var(${card.c})`}}><IC n={card.ico} s={22}/></div>

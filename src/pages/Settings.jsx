@@ -106,7 +106,7 @@ export const Settings = ({company,setCompany,template,setTemplate,backup}) => {
       {tab==="logo"&&<div className="card">
         <h3 style={{fontSize:14,marginBottom:6}}>Logo de la Empresa</h3>
         <p style={{color:"var(--txt2)",fontSize:13,marginBottom:20}}>El logo aparecerá en facturas, presupuestos, catálogos y en la barra superior.</p>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20}}>
+        <div className="stack-m" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20}}>
           <div>
             {/* Upload zone */}
             <div style={{border:`2px dashed var(--bdr)`,borderRadius:12,padding:32,textAlign:"center",cursor:"pointer",transition:"var(--tr)",background:"var(--sur2)",minHeight:140,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}
@@ -210,7 +210,7 @@ export const Settings = ({company,setCompany,template,setTemplate,backup}) => {
       </div>}
 
       {/* PLANTILLA */}
-      {tab==="plantilla"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,alignItems:"start"}}>
+      {tab==="plantilla"&&<div className="stack-m" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,alignItems:"start"}}>
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="card">
             <h3 style={{fontSize:13,marginBottom:14}}>Estilo de Cabecera</h3>

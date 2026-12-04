@@ -1,9 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { fbAuth, fbDB } from "./lib/firebase";
-import { D_COMPANY, D_TEMPLATE } from "./lib/utils";
+import { D_COMPANY, D_TEMPLATE, D_CLIENTS, D_PRODUCTS, D_INVOICES, D_QUOTES, todayISO } from "./lib/utils";
+
+// Solo en desarrollo (npm run dev + ?demo): datos de ejemplo para probar la interfaz sin Firebase
+export const DEMO = import.meta.env.DEV && typeof location !== "undefined" && location.search.includes("demo");
+const demoData = () => ({
+  company: { ...D_COMPANY, name: "Barnizados Demo" }, template: { ...D_TEMPLATE }, categories: ["Servicios", "Licencias"],
+  clients: D_CLIENTS, products: D_PRODUCTS, trash: [], qtemplates: [],
+  invoices: [...D_INVOICES, { id: "i3", number: "FAC-2026-0003", type: "invoice", clientId: "c1", date: todayISO(-3), dueDate: todayISO(27), status: "pending", items: [{ id: "x", productId: "", name: "Puerta lacada blanca", qty: 3, price: 70, iva: 21, discount: 0 }], notes: "" }],
+  quotes: D_QUOTES,
+});
 import { toast } from "./components/ui";
 
 export const useAuth = () => {
+  if (DEMO) return { user: { uid: "demo", email: "demo@clienfy.test", displayName: "Barnizados Demo", companyId: "demo", role: "admin" }, loading: false }; // eslint-disable-line react-hooks/rules-of-hooks
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => fbAuth.onChange((u) => { setUser(u); setLoading(false); }), []);
@@ -38,6 +48,7 @@ const loadCompanyData = async (companyId) => {
  * - Los cambios pendientes se envían al cerrar/ocultar la pestaña.
  */
 export const useCompanyData = (companyId) => {
+  if (DEMO) return useDemoData(); // eslint-disable-line react-hooks/rules-of-hooks
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(0);
@@ -98,4 +109,9 @@ export const useCompanyData = (companyId) => {
   }, [flush]);
 
   return { data, setData, persist, syncing: pending > 0, error };
+};
+
+const useDemoData = () => {
+  const [data, setData] = useState(demoData);
+  return { data, setData, persist: () => {}, syncing: false, error: null };
 };
